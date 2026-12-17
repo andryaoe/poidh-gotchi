@@ -536,6 +536,8 @@ body {
 
 .preview-box p {
   margin: 0;
+  line-height: 1.45;
+  white-space: pre-line;
   font-family: var(--font-mono);
   font-size: 0.7rem;
   color: var(--muted);
