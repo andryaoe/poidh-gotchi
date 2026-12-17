@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>POIDH-GOTCHI — Autonomous Onchain Pet Powered by ChatEVM × poidh</title>
+  <meta name="description" content="An autonomous 8-bit onchain Tamagotchi whose brain is ChatEVM on Ethereum L1 and whose food is live poidh bounty claims. Built for poidh bounty #1601." />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="POIDH-GOTCHI — ChatEVM × poidh (#1601)" />
+  <meta property="og:description" content="An autonomous pixel pet living on Ethereum L1 (ChatEVM) that feeds on live poidh bounties. Built for poidh.xyz/base/bounty/1601." />
+  <meta property="og:image" content="./og.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="POIDH-GOTCHI — ChatEVM × poidh (#1601)" />
+  <meta name="twitter:description" content="Autonomous 8-bit Tamagotchi powered by ChatEVM L1 and poidh. Built for poidh bounty #1601." />
+  <meta name="twitter:image" content="./og.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="top-bar">
+      <div class="brand">
+        <span class="badge-1601">BOUNTY #1601 • AUTONOMOUS PET</span>
+        <h1>POIDH-GOTCHI</h1>
+      </div>
+      <div class="status-group">
+        <div class="pill" id="l1-pill"><span class="dot"></span><span>L1: Connecting...</span></div>
+        <div class="pill" id="poidh-pill"><span class="dot"></span><span>poidh: Loading...</span></div>
+        <button type="button" id="auto-toggle-btn" class="pill pill-btn active">AUTO: ON</button>
+        <button type="button" id="sound-toggle-btn" class="pill pill-btn">SFX: OFF</button>
+      </div>
+    </header>
+
+    <main class="main-grid">
+      <section class="device-casing">
+        <div class="device-screws"><span>+</span><span>POIDH × CHATEVM</span><span>+</span></div>
+        <div class="lcd-bezel">
+          <div class="lcd-hud">
+            <span id="pet-stage">STAGE 1: EGG</span>
+            <span id="pet-countdown">NEXT AUTO-FEED: 12s</span>
+          </div>
+          <div class="lcd-screen">
+            <canvas id="pet-canvas" width="240" height="160"></canvas>
+            <div class="speech-bubble" id="pet-speech">Waking up 200K-parameter brain on Ethereum L1...</div>
+          </div>
+          <div class="stat-bars">
+            <div class="stat"><label>HUNGER</label><div class="bar"><div id="bar-hunger" style="width: 75%"></div></div></div>
+            <div class="stat"><label>CHAOS</label><div class="bar"><div id="bar-chaos" style="width: 30%"></div></div></div>
+            <div class="stat"><label>EVOLUTION</label><div class="bar"><div id="bar-xp" style="width: 15%"></div></div></div>
+          </div>
+        </div>
+
+        <div class="meal-strip" id="meal-strip">
+          <img id="meal-thumb" alt="" hidden />
+          <div class="meal-info">
+            <span class="meal-label">CURRENTLY DIGESTING (POIDH):</span>
+            <strong id="meal-title">Waiting for poidh feed...</strong>
+          </div>
+        </div>
+
+        <div class="persona-row" id="persona-row">
+          <span class="persona-label">BRAIN:</span>
+          <button type="button" class="persona-btn active" data-prefix="roast">Gremlin</button>
+          <button type="button" class="persona-btn" data-prefix="deep">Philosopher</button>
+          <button type="button" class="persona-btn" data-prefix="art">Art Critic</button>
+          <button type="button" class="persona-btn" data-prefix="yolo">Degen</button>
+        </div>
+
+        <form id="instruct-form" class="instruct-bar">
+          <input id="instruct-input" type="text" maxlength="48" placeholder="Instruct EVM brain (max 5 words)..." />
+          <button type="submit" class="btn btn-dark">Send L1</button>
+        </form>
+
+        <div class="evm-actions">
+          <button type="button" id="feed-now-btn" class="btn btn-primary">Feed Next</button>
+          <button type="button" id="catch-btn" class="btn btn-accent">Snack Catch</button>
+          <button type="button" id="duel-btn" class="btn btn-dark">Gotchi Duel</button>
+          <button type="button" id="replay-btn" class="btn btn-ghost" disabled>Verify L1</button>
+          <button type="button" id="mint-bounty-btn" class="btn btn-ghost">Mint Craving (Base)</button>
+        </div>
+        <div id="verify-msg" class="verify-msg"></div>
+      </section>
+
+      <section class="telemetry-panel">
+        <div class="panel-card bounty-preview-card">
+          <div class="panel-head">
+            <h2>Auto-Bounty Idea Preview</h2>
+            <span id="preview-mode-badge" class="mode-badge">📸 Photo Proof</span>
+          </div>
+          <p class="preview-hint">Generated live from your pet's ChatEVM brain. Click <strong>Mint This Bounty</strong> to publish it as a real 0.001 ETH poidh bounty.</p>
+          <div class="preview-box">
+            <strong id="preview-title">Waiting for pet's first thought...</strong>
+            <p id="preview-desc">The pet will automatically propose a weird bounty idea after eating its first poidh claim.</p>
+          </div>
+          <div class="preview-actions">
+            <button type="button" id="preview-mint-btn" class="btn btn-accent btn-sm">Mint This Bounty (0.001 ETH)</button>
+            <button type="button" id="preview-copy-btn" class="btn btn-ghost btn-sm" style="color:#f3f4f6;border-color:#3a4150;">Copy Idea</button>
+          </div>
+        </div>
+        <div class="panel-card">
+          <div class="panel-head">
+            <h2>poidh Food Source</h2>
+            <span id="eaten-count">0 claims eaten</span>
+          </div>
+          <form id="source-form" class="source-form">
+            <select id="chain-select" aria-label="Chain">
+              <option value="base" selected>Base</option>
+              <option value="arbitrum">Arbitrum</option>
+              <option value="ethereum">Ethereum</option>
+            </select>
+            <input id="bounty-input" type="number" min="1" value="1601" aria-label="Bounty ID" />
+            <button type="submit" class="btn btn-dark btn-sm">Switch Feed</button>
+          </form>
+          <div class="quick-feeds">
+            <button type="button" class="chip" data-chain="base" data-id="1601">Base #1601</button>
+            <button type="button" class="chip" data-chain="ethereum" data-id="2">Eth #2</button>
+            <button type="button" class="chip" data-chain="base" data-id="100">Base #100</button>
+            <button type="button" class="chip" data-chain="arbitrum" data-id="10">Arb #10</button>
+          </div>
+        </div>
+
+        <div class="panel-card log-card">
+          <div class="panel-head">
+            <h2>Autonomous L1 Brain Log</h2>
+            <span class="mono-sm">ChatEVM eth_call</span>
+          </div>
+          <div id="brain-log" class="brain-log">
+            <div class="log-empty">Pet is booting up...</div>
+          </div>
+        </div>
+
+        <div class="panel-card credits-card">
+          <p>
+            <strong>Zero-Maintenance Autonomous App</strong> built for
+            <a href="https://poidh.xyz/base/bounty/1601" target="_blank" rel="noopener noreferrer">poidh Bounty #1601</a>.
+            Credits: <a href="https://chatevm.abxfs.app" target="_blank" rel="noopener noreferrer">ChatEVM (@RyleyOh)</a>
+            <code>0x3165…C6D0</code> &amp; <a href="https://poidh.xyz" target="_blank" rel="noopener noreferrer">poidh v3</a>.
+            &bull; <a href="https://github.com/andryaoe/poidh-gotchi" target="_blank" rel="noopener noreferrer">GitHub (MIT)</a>
+          </p>
+        </div>
+      </section>
+    </main>
+  </div>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
