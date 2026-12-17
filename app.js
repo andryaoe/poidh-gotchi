@@ -613,6 +613,11 @@ window.addEventListener("eip6963:announceProvider", (ev) => {
 });
 window.dispatchEvent(new Event("eip6963:requestProvider"));
 
+function buildPoidhTxUrl(title, desc) {
+  const q = new URLSearchParams({ action: "create_bounty", chain: "base", type: "solo", title, description: desc, amountEth: "0.001" });
+  return `https://poidh.xyz/tx?${q.toString()}`;
+}
+
 async function handleMintCraving() {
   const reply = state.lastProof?.reply || "find something weird onchain";
   const prompt = state.lastProof?.prompt || "chatevm";
@@ -623,8 +628,9 @@ async function handleMintCraving() {
   const provider = eip6963Providers[0] || window.ethereum || null;
   if (!provider) {
     navigator.clipboard?.writeText(`${title}\n${desc}`);
+    const txUrl = buildPoidhTxUrl(title, desc);
     const dappUrl = window.location.href.replace(/^https?:\/\//, "");
-    els.verifyMsg.innerHTML = `Ide sudah di-copy! <a href="https://poidh.xyz/base" target="_blank" rel="noopener" style="color:#22c55e;text-decoration:underline;font-weight:700;">Lanjut buat di poidh.xyz &nearr;</a> atau <a href="https://metamask.app.link/dapp/${dappUrl}" target="_blank" rel="noopener" style="color:#f59e0b;text-decoration:underline;">Buka di MetaMask App &nearr;</a>`;
+    els.verifyMsg.innerHTML = `<a href="${txUrl}" target="_blank" rel="noopener" style="color:#22c55e;text-decoration:underline;font-weight:700;">Review & Create di poidh.xyz &nearr;</a> atau <a href="https://metamask.app.link/dapp/${dappUrl}" target="_blank" rel="noopener" style="color:#f59e0b;text-decoration:underline;">Buka di MetaMask App &nearr;</a>`;
     return;
   }
 
@@ -746,8 +752,12 @@ function updateBountyPreview(proof) {
   const lastByte = parseInt(proof.seed.slice(-2) || "00", 16);
   const mode = PROOF_MODES[lastByte % PROOF_MODES.length];
   els.previewModeBadge.textContent = mode;
-  els.previewTitle.textContent = `POIDH-GOTCHI Craving: "${proof.reply.slice(0, 48)}"`;
-  els.previewDesc.textContent = `Spawned by ChatEVM (${proof.prompt} | seed ${proof.seed.slice(0, 14)}…). Submit ${mode.slice(2)} to claim 0.001 ETH on Base!`;
+  const title = `POIDH-GOTCHI Craving: "${proof.reply.slice(0, 48)}"`;
+  const desc = `Spawned by ChatEVM (${proof.prompt} | seed ${proof.seed}). Submit ${mode.slice(2)} to claim 0.001 ETH on Base!`;
+  els.previewTitle.textContent = title;
+  els.previewDesc.textContent = desc;
+  const link = document.getElementById("preview-poidh-link");
+  if (link) link.href = buildPoidhTxUrl(title, desc);
 }
 
 els.feedNowBtn.addEventListener("click", () => { state.mode = "idle"; feedNextClaimAuto(); });
