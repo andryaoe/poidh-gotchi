@@ -838,5 +838,112 @@ document.querySelectorAll(".chip").forEach((chip) => {
   });
 });
 
+
+async function judgeBountyClaims() {
+  const resultsEl = els.judgeResults || document.getElementById("judge-results");
+  const btnEl = els.judgeBtn || document.getElementById("judge-btn");
+  const quickBtnEl = document.getElementById("quick-judge-btn");
+  if (!resultsEl) {
+    els.petSpeech.textContent = "UI #judge-results tidak ditemukan.";
+    return;
+  }
+  if (!state.claims || state.claims.length === 0) {
+    resultsEl.hidden = false;
+    resultsEl.innerHTML = `<div class="judge-verdict">Belum ada claim di bounty #${state.bountyId} (atau feed masih loading).</div>`;
+    els.petSpeech.textContent = `Belum ada claim untuk dinilai di #${state.bountyId}.`;
+    return;
+  }
+
+  try {
+    if (btnEl) { btnEl.disabled = true; btnEl.textContent = "Judging via L1..."; }
+    if (quickBtnEl) { quickBtnEl.disabled = true; quickBtnEl.textContent = "Judging..."; }
+    resultsEl.hidden = false;
+    const bTitle = state.bountyInfo?.title || `Bounty #${state.bountyId}`;
+    const bDesc = state.bountyInfo?.description || "";
+    resultsEl.innerHTML = `<div class="judge-verdict">Gotchi sedang membaca requirement "${bTitle.slice(0, 48)}" &amp; menilai semua (${state.claims.length}) claim via ChatEVM L1...</div>`;
+    els.petSpeech.textContent = `⚖️ Judging ${state.claims.length} claims on #${state.bountyId}...`;
+
+    const reqWords = new Set(
+      `${bTitle} ${bDesc}`
+        .toLowerCase()
+        .replace(/[^a-z0-9\s]/g, " ")
+        .split(/\s+/)
+        .filter((w) => w.length >= 3)
+    );
+
+    const pool = state.claims;
+    const scored = [];
+    for (let i = 0; i < pool.length; i++) {
+      const c = pool[i];
+      if (btnEl) btnEl.textContent = `Judging ${i + 1}/${pool.length}...`;
+      const claimWords = `${c.title || ""} ${c.description || ""}`
+        .toLowerCase()
+        .replace(/[^a-z0-9\s]/g, " ")
+        .split(/\s+/)
+        .filter(Boolean);
+      let hits = 0;
+      for (const w of new Set(claimWords)) if (reqWords.has(w)) hits++;
+      const reqScore = Math.min(45, hits * 9) + (c.uri ? 15 : 0);
+
+      let l1Score = 25;
+      let verdict = "L1 skipped";
+      try {
+        const proof = await askChatEVM(`judge ${c.title || "claim"}`);
+        l1Score = 15 + (parseInt(proof.seed.slice(2, 4), 16) % 26);
+        verdict = `“${proof.reply}”`;
+      } catch (_) {}
+
+      scored.push({
+        claim: c,
+        total: Math.min(100, reqScore + l1Score),
+        reqScore,
+        l1Score,
+        verdict,
+      });
+    }
+
+    scored.sort((a, b) => b.total - a.total);
+    resultsEl.innerHTML = scored
+      .map((item, idx) => {
+        const c = item.claim;
+        const badge = idx === 0 ? "🏆 #1 BEST MATCH" : `#${idx + 1}`;
+        const thumbHtml = c.uri
+          ? `<img class="judge-thumb" src="${c.uri}" alt="" onerror="this.style.display='none'" />`
+          : "";
+        return `
+          <div class="judge-row ${idx === 0 ? "winner" : ""}">
+            ${thumbHtml}
+            <div class="judge-info">
+              <div class="judge-top">
+                <span>${badge} • Claim #${c.id} (${c.author || "anon"})</span>
+                <span class="judge-score">${item.total}/100</span>
+              </div>
+              <div class="judge-title">${c.title}</div>
+              <div class="judge-verdict">Match ${item.reqScore}/60 + L1 ${item.l1Score}/40 — ${item.verdict}</div>
+            </div>
+          </div>
+        `;
+      })
+      .join("");
+
+    const top = scored[0];
+    els.petSpeech.textContent = `🏆 Gotchi picks Claim #${top.claim.id} (${top.total}/100): ${top.verdict}`;
+  } catch (err) {
+    resultsEl.hidden = false;
+    resultsEl.innerHTML = `<div class="judge-verdict">Judge error: ${err.message}</div>`;
+    els.petSpeech.textContent = `Judge error: ${err.message}`;
+  } finally {
+    if (btnEl) { btnEl.disabled = false; btnEl.textContent = "🏆 Judge & Rank Claims"; }
+    if (quickBtnEl) { quickBtnEl.disabled = false; quickBtnEl.textContent = "🏆 Judge"; }
+  }
+}
+
+document.getElementById("judge-btn")?.addEventListener("click", judgeBountyClaims);
+document.getElementById("quick-judge-btn")?.addEventListener("click", () => {
+  const resultsEl = els.judgeResults || document.getElementById("judge-results");
+  resultsEl?.scrollIntoView({ behavior: "smooth", block: "center" });
+  judgeBountyClaims();
+});
+
 updateBars();
 loadPoidhFeed("base", 1601);
