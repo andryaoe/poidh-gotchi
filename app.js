@@ -613,21 +613,54 @@ window.addEventListener("eip6963:announceProvider", (ev) => {
 });
 window.dispatchEvent(new Event("eip6963:requestProvider"));
 
+const PROOF_CHALLENGES = [
+  { badge: "🍕 Feed Gotchi", titlePrefix: "Feed POIDH-GOTCHI", task: "Snap a photo of a real snack, coffee, or meal to feed POIDH-GOTCHI while it's in this mood!" },
+  { badge: "🎨 Gotchi Fanart", titlePrefix: "Draw POIDH-GOTCHI", task: "Draw a quick doodle or 8-bit pixel sprite of POIDH-GOTCHI reacting to this mood and upload your artwork." },
+  { badge: "👾 Gotchi Twin", titlePrefix: "Spot a Gotchi Twin", task: "Take a photo of a real pet, plushie, or retro handheld gadget that matches POIDH-GOTCHI's current mood." },
+  { badge: "⚔️ Gotchi Meme", titlePrefix: "Gotchi Mood Meme", task: "Create a fun meme or reaction image of a retro pixel pet with this exact ChatEVM mood line." },
+];
+
+function buildBountyDraft(proof) {
+  const reply = (proof?.reply || "hungry for onchain snacks").replace(/\s+/g, " ").trim();
+  const prompt = proof?.prompt || "chatevm";
+  const seed = proof?.seed || state.currentSeed;
+  const lastByte = parseInt(seed.slice(-2) || "00", 16);
+  const ch = PROOF_CHALLENGES[lastByte % PROOF_CHALLENGES.length];
+  const shortQuote = reply.length > 44 ? reply.slice(0, 41) + "..." : reply;
+  const title = `${ch.titlePrefix} — "${shortQuote}"`;
+  const desc = [
+    `POIDH-GOTCHI's Ethereum L1 brain (ChatEVM) just felt this mood:`,
+    `"${reply}"`,
+    ``,
+    `Pet Quest (0.001 ETH on Base):`,
+    `${ch.task}`,
+    ``,
+    `Onchain mood proof: ChatEVM replay("${prompt}", ${seed}) on Ethereum Mainnet (0x3165Ad535cFde975687fcB1999a7b6F8E9b1C6D0).`,
+  ].join("\n");
+  return { badge: ch.badge, title, desc };
+}
+
 function buildPoidhTxUrl(title, desc) {
-  const q = new URLSearchParams({ action: "create_bounty", chain: "base", type: "solo", title, description: desc, amountEth: "0.001" });
+  const q = new URLSearchParams({
+    action: "create_bounty",
+    chain: "base",
+    type: "solo",
+    title,
+    description: desc,
+    amountEth: "0.001",
+  });
   return `https://poidh.xyz/tx?${q.toString()}`;
 }
 
 async function handleMintCraving() {
-  const reply = state.lastProof?.reply || "find something weird onchain";
-  const prompt = state.lastProof?.prompt || "chatevm";
-  const seed = state.lastProof?.seed || state.currentSeed;
-  const title = `POIDH-GOTCHI Craving: ${reply.slice(0, 48)}`;
-  const desc = `Spawned autonomously by ChatEVM (${prompt} | seed ${seed}). Prove it with a photo!`;
+  const { title, desc } = buildBountyDraft(state.lastProof);
+
 
   const provider = eip6963Providers[0] || window.ethereum || null;
   if (!provider) {
-    navigator.clipboard?.writeText(`${title}\n${desc}`);
+    navigator.clipboard?.writeText(`${title}
+
+${desc}`);
     const txUrl = buildPoidhTxUrl(title, desc);
     const dappUrl = window.location.href.replace(/^https?:\/\//, "");
     els.verifyMsg.innerHTML = `<a href="${txUrl}" target="_blank" rel="noopener" style="color:#22c55e;text-decoration:underline;font-weight:700;">Review & Create di poidh.xyz &nearr;</a> atau <a href="https://metamask.app.link/dapp/${dappUrl}" target="_blank" rel="noopener" style="color:#f59e0b;text-decoration:underline;">Buka di MetaMask App &nearr;</a>`;
@@ -747,13 +780,9 @@ els.soundToggleBtn.addEventListener("click", () => {
   els.soundToggleBtn.classList.toggle("active", state.soundOn);
 });
 
-const PROOF_MODES = ["📸 Photo Proof", "🎨 Draw It", "🔍 Find IRL", "🎬 Short Clip"];
 function updateBountyPreview(proof) {
-  const lastByte = parseInt(proof.seed.slice(-2) || "00", 16);
-  const mode = PROOF_MODES[lastByte % PROOF_MODES.length];
-  els.previewModeBadge.textContent = mode;
-  const title = `POIDH-GOTCHI Craving: "${proof.reply.slice(0, 48)}"`;
-  const desc = `Spawned by ChatEVM (${proof.prompt} | seed ${proof.seed}). Submit ${mode.slice(2)} to claim 0.001 ETH on Base!`;
+  const { badge, title, desc } = buildBountyDraft(proof);
+  els.previewModeBadge.textContent = badge;
   els.previewTitle.textContent = title;
   els.previewDesc.textContent = desc;
   const link = document.getElementById("preview-poidh-link");
