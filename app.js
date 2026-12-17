@@ -366,41 +366,37 @@ function drawPet() {
     return;
   }
 
-  // Idle mode: Pac-Man style Gotchi on the left chasing & eating claim title letters across 3 lanes
-  const px = 5;
+  // Idle mode: Original-sized Gotchi catching marching claim title letters
+  const px = 8;
   const spriteSize = 8 * px;
-  const startX = 16;
+  const baseX = 24;
 
   if (state.pacLetters.length === 0 && state.claims.length > 0) {
     const fallbackClaim = state.claims[Math.floor(Math.random() * state.claims.length)];
     spawnPacLetters(fallbackClaim.title);
   }
 
-  let targetY = 56;
+  let targetY = 48;
   if (state.pacLetters.length > 0) {
     const nextL = state.pacLetters[0];
-    targetY = Math.max(18, Math.min(104, nextL.y - 22));
+    targetY = Math.max(12, Math.min(84, nextL.y - 28));
   }
   state.pacY += (targetY - state.pacY) * 0.25;
-  const bobY = Math.round(Math.sin(state.animTick * 0.22) * 2);
+  const bobY = Math.round(Math.sin(state.animTick * 0.2) * 3);
+  const lungeX = state.eatFlash > 0 ? 8 : 0;
+  const startX = baseX + lungeX;
   const startY = Math.round(state.pacY) + bobY;
 
   drawPixelSprite(ctx, state.currentSeed, stageIdx, startX, startY, px, blink);
-
-  // Chomp mouth animation on right edge of sprite
-  if (state.animTick % 6 < 3) {
-    ctx.fillStyle = "#c7d3b4";
-    ctx.fillRect(startX + spriteSize - 8, startY + 14, 10, 10);
-  }
 
   // Move and render marching letters from right to left
   ctx.font = "bold 12px monospace";
   const remaining = [];
   for (const l of state.pacLetters) {
-    l.x -= 2.4;
-    if (l.x <= startX + spriteSize - 4 && Math.abs((l.y - 22) - state.pacY) < 22) {
-      state.eatFlash = 4;
-      continue; // Eaten by Gotchi!
+    l.x -= 2.6;
+    if (l.x <= startX + spriteSize - 6 && Math.abs((l.y - 28) - state.pacY) < 28) {
+      state.eatFlash = 5;
+      continue; // Caught by Gotchi
     }
     if (l.x > -12) {
       ctx.fillStyle = "#1e2a18";
