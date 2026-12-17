@@ -1053,63 +1053,32 @@ async function judgeBountyClaims() {
   }
 
   try {
-    if (btnEl) { btnEl.disabled = true; btnEl.textContent = "Judging via L1..."; }
+    if (btnEl) { btnEl.disabled = true; btnEl.textContent = "Judging via Server + L1..."; }
     if (quickBtnEl) { quickBtnEl.disabled = true; quickBtnEl.textContent = "Judging..."; }
     resultsEl.hidden = false;
     const bTitle = state.bountyInfo?.title || `Bounty #${state.bountyId}`;
     const bDesc = state.bountyInfo?.description || "";
-    const verifiedGotchi = isGotchiBounty(bTitle, bDesc);
-    const targetQuote = extractTargetQuote(bTitle, bDesc);
-    resultsEl.innerHTML = `<div class="judge-verdict">Target quote: “${targetQuote.slice(0, 60)}” — Hashing &amp; evaluating all (${state.claims.length}) claims via ChatEVM L1...</div>`;
-    els.petSpeech.textContent = `⚖️ Hashing & judging ${state.claims.length} claims on #${state.bountyId}...`;
+    resultsEl.innerHTML = `<div class="judge-verdict">Evaluating (${state.claims.length}) claims via sealed Vercel Judge + ChatEVM L1...</div>`;
+    els.petSpeech.textContent = `⚖️ Judging ${state.claims.length} claims on #${state.bountyId} via sealed L1 oracle...`;
 
-    const reqWords = new Set(
-      `${bTitle} ${bDesc}`
-        .toLowerCase()
-        .replace(/[^a-z0-9\s]/g, " ")
-        .split(/\s+/)
-        .filter((w) => w.length >= 3)
-    );
+    const jRes = await fetch("/api/judge", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        chain: state.chain,
+        bountyId: state.bountyId,
+        bountyTitle: bTitle,
+        bountyDesc: bDesc,
+        claims: state.claims,
+      }),
+    });
+    if (!jRes.ok) throw new Error(`Judge API HTTP ${jRes.status}`);
+    const data = await jRes.json();
+    const scored = data.scored || [];
+    if (scored.length === 0) throw new Error("No claims returned by judge");
 
-    const pool = state.claims;
-    const scored = [];
-    for (let i = 0; i < pool.length; i++) {
-      const c = pool[i];
-      if (btnEl) btnEl.textContent = `Judging ${i + 1}/${pool.length}...`;
-
-      const claimWords = `${c.title || ""} ${c.description || ""}`
-        .toLowerCase()
-        .replace(/[^a-z0-9\s]/g, " ")
-        .split(/\s+/)
-        .filter(Boolean);
-      let hits = 0;
-      for (const w of new Set(claimWords)) if (reqWords.has(w)) hits++;
-      const reqScore = Math.min(15, hits * 3) + (c.uri ? 10 : 0);
-
-      const claimHash = await sha256Hex(`${state.chain}:${state.bountyId}:${c.id}:${c.author || ""}:${c.uri || ""}:${c.title || ""}`);
-      const hashPrompt = `hash ${claimHash.slice(2, 10)}`;
-      let hashScore = 0;
-      let verdict = "L1 skipped";
-      try {
-        const proof = await askChatEVM(hashPrompt);
-        const sim = textSimilarity(proof.reply, targetQuote);
-        hashScore = Math.round(sim * 75);
-        verdict = `“${proof.reply}”`;
-      } catch (_) {}
-
-      scored.push({
-        claim: c,
-        claimHash,
-        total: Math.min(100, hashScore + reqScore),
-        hashScore,
-        reqScore,
-        verdict,
-      });
-    }
-
-    scored.sort((a, b) => b.total - a.total);
-    const bannerHtml = verifiedGotchi
-      ? `<div class="judge-banner verified">✓ Verified POIDH-GOTCHI Bounty — ChatEVM L1 Hash-Match (75%) + Requirement (25%) active.</div>`
+    const bannerHtml = data.verifiedGotchi
+      ? `<div class="judge-banner verified">✓ Verified POIDH-GOTCHI Bounty — Sealed ChatEVM L1 Hash-Match (75%) + Requirement (25%) active.</div>`
       : `<div class="judge-banner warn">⚠️ Warning: Bounty #${state.bountyId} was NOT created via POIDH-GOTCHI. Scores below are for fun only — final winner depends on the bounty creator.</div>`;
 
     resultsEl.innerHTML = bannerHtml + scored
@@ -1119,6 +1088,7 @@ async function judgeBountyClaims() {
         const thumbHtml = c.uri
           ? `<img class="judge-thumb" src="${c.uri}" alt="" onerror="this.style.display='none'" />`
           : "";
+        const hashLabel = item.claimHashPrefix || (item.claimHash || "").slice(0, 12);
         return `
           <div class="judge-row ${idx === 0 ? "winner" : ""}">
             ${thumbHtml}
@@ -1128,7 +1098,7 @@ async function judgeBountyClaims() {
                 <span class="judge-score">${item.total}/100</span>
               </div>
               <div class="judge-title">${c.title}</div>
-              <div class="judge-verdict">Hash ${item.claimHash.slice(0, 12)}… • Hash-Match ${item.hashScore}/75 + Req ${item.reqScore}/25 — ${item.verdict}</div>
+              <div class="judge-verdict">Hash ${hashLabel}… • Hash-Match ${item.hashScore}/75 + Req ${item.reqScore}/25 — ${item.verdict}</div>
             </div>
           </div>
         `;
