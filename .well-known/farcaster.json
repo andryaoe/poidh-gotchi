@@ -7,11 +7,11 @@
   "frame": {
     "version": "1",
     "name": "POIDH-GOTCHI",
-    "iconUrl": "https://poidh-gotchi.vercel.app/og.png",
+    "iconUrl": "https://poidh-gotchi.vercel.app/og.png?v=2",
     "homeUrl": "https://poidh-gotchi.vercel.app",
-    "imageUrl": "https://poidh-gotchi.vercel.app/og.png",
+    "imageUrl": "https://poidh-gotchi.vercel.app/og.png?v=2",
     "buttonTitle": "Play POIDH-GOTCHI",
-    "splashImageUrl": "https://poidh-gotchi.vercel.app/og.png",
+    "splashImageUrl": "https://poidh-gotchi.vercel.app/og.png?v=2",
     "splashBackgroundColor": "#141820",
     "webhookUrl": "https://poidh-gotchi.vercel.app/api/webhook"
   }
