@@ -429,3 +429,5 @@ body {
 .judge-score { font-weight: 700; color: var(--primary); }
 .judge-title { font-weight: 700; color: var(--text); margin: 0.15rem 0; overflow-wrap: anywhere; }
 .judge-verdict { color: var(--muted); font-style: italic; font-size: 0.72rem; overflow-wrap: anywhere; }
+
+.judge-disclaimer { margin: 0.45rem 0 0; font-size: 0.68rem; line-height: 1.35; color: var(--muted); }

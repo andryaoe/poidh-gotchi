@@ -677,7 +677,7 @@ async function handleMintCraving() {
 ${desc}`);
     const txUrl = buildPoidhTxUrl(title, desc);
     const dappUrl = window.location.href.replace(/^https?:\/\//, "");
-    els.verifyMsg.innerHTML = `<a href="${txUrl}" target="_blank" rel="noopener" style="color:#22c55e;text-decoration:underline;font-weight:700;">Review & Create di poidh.xyz &nearr;</a> atau <a href="https://metamask.app.link/dapp/${dappUrl}" target="_blank" rel="noopener" style="color:#f59e0b;text-decoration:underline;">Buka di MetaMask App &nearr;</a>`;
+    els.verifyMsg.innerHTML = `<a href="${txUrl}" target="_blank" rel="noopener" style="color:#22c55e;text-decoration:underline;font-weight:700;">Review &amp; Create on poidh.xyz &nearr;</a> or <a href="https://metamask.app.link/dapp/${dappUrl}" target="_blank" rel="noopener" style="color:#f59e0b;text-decoration:underline;">Open in MetaMask App &nearr;</a>`;
     return;
   }
 
@@ -844,13 +844,13 @@ async function judgeBountyClaims() {
   const btnEl = els.judgeBtn || document.getElementById("judge-btn");
   const quickBtnEl = document.getElementById("quick-judge-btn");
   if (!resultsEl) {
-    els.petSpeech.textContent = "UI #judge-results tidak ditemukan.";
+    els.petSpeech.textContent = "UI #judge-results not found.";
     return;
   }
   if (!state.claims || state.claims.length === 0) {
     resultsEl.hidden = false;
-    resultsEl.innerHTML = `<div class="judge-verdict">Belum ada claim di bounty #${state.bountyId} (atau feed masih loading).</div>`;
-    els.petSpeech.textContent = `Belum ada claim untuk dinilai di #${state.bountyId}.`;
+    resultsEl.innerHTML = `<div class="judge-verdict">No claims found on bounty #${state.bountyId} yet (or feed is still loading).</div>`;
+    els.petSpeech.textContent = `No claims available to judge on #${state.bountyId}.`;
     return;
   }
 
@@ -860,7 +860,7 @@ async function judgeBountyClaims() {
     resultsEl.hidden = false;
     const bTitle = state.bountyInfo?.title || `Bounty #${state.bountyId}`;
     const bDesc = state.bountyInfo?.description || "";
-    resultsEl.innerHTML = `<div class="judge-verdict">Gotchi sedang membaca requirement "${bTitle.slice(0, 48)}" &amp; menilai semua (${state.claims.length}) claim via ChatEVM L1...</div>`;
+    resultsEl.innerHTML = `<div class="judge-verdict">Gotchi is reading "${bTitle.slice(0, 48)}" &amp; evaluating all (${state.claims.length}) claims via ChatEVM L1...</div>`;
     els.petSpeech.textContent = `⚖️ Judging ${state.claims.length} claims on #${state.bountyId}...`;
 
     const reqWords = new Set(
