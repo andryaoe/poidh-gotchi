@@ -1119,3 +1119,5 @@ document.getElementById("share-x-btn")?.addEventListener("click", () => {
 // Boot automatically!
 updateBars();
 loadPoidhFeed("base", 1601);
+
+import("https://esm.sh/@farcaster/miniapp-sdk").then(({ sdk }) => sdk?.actions?.ready?.()).catch(() => {});
