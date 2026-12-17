@@ -199,30 +199,66 @@ async function askChatEVM(rawPrompt) {
   throw new Error("12-token limit exceeded");
 }
 
-// ---------- 8-bit Audio Synth ----------
+// ---------- 8-bit Audio Synth (Music + SFX) ----------
 let audioCtx = null;
-function playSeedChirp(seedHex) {
-  if (!state.soundOn) return;
+let bgmTimer = null;
+let bgmStep = 0;
+const BGM_NOTES = [261.63, 329.63, 392.0, 523.25, 392.0, 329.63, 293.66, 349.23, 440.0, 349.23, 329.63, 261.63];
+
+function ensureAudioCtx() {
   try {
     if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-    const now = audioCtx.currentTime;
-    const b0 = parseInt(seedHex.slice(2, 4) || "40", 16);
-    const b1 = parseInt(seedHex.slice(4, 6) || "60", 16);
-    const freqs = [240 + (b0 % 12) * 35, 320 + (b1 % 10) * 40];
+    if (audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
+    return audioCtx;
+  } catch (_) {
+    return null;
+  }
+}
 
-    freqs.forEach((freq, idx) => {
-      const osc = audioCtx.createOscillator();
-      const gain = audioCtx.createGain();
-      osc.type = "square";
-      osc.frequency.setValueAtTime(freq, now + idx * 0.09);
-      gain.gain.setValueAtTime(0.05, now + idx * 0.09);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.09 + 0.08);
-      osc.connect(gain);
-      gain.connect(audioCtx.destination);
-      osc.start(now + idx * 0.09);
-      osc.stop(now + idx * 0.09 + 0.09);
-    });
+function playTone(freq, duration = 0.1, type = "square", vol = 0.16, delay = 0) {
+  const ctx = ensureAudioCtx();
+  if (!ctx || !state.soundOn) return;
+  try {
+    const start = ctx.currentTime + delay;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, start);
+    gain.gain.setValueAtTime(vol, start);
+    gain.gain.exponentialRampToValueAtTime(0.001, start + duration);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(start);
+    osc.stop(start + duration + 0.01);
   } catch (_) {}
+}
+
+function startBgm() {
+  stopBgm();
+  if (!state.soundOn) return;
+  bgmTimer = setInterval(() => {
+    if (!state.soundOn) return;
+    const note = BGM_NOTES[bgmStep % BGM_NOTES.length];
+    bgmStep++;
+    playTone(note, 0.18, "triangle", 0.07, 0);
+  }, 260);
+}
+
+function stopBgm() {
+  if (bgmTimer) {
+    clearInterval(bgmTimer);
+    bgmTimer = null;
+  }
+}
+
+function playSeedChirp(seedHex) {
+  if (!state.soundOn) return;
+  const b0 = parseInt(seedHex.slice(2, 4) || "40", 16);
+  const b1 = parseInt(seedHex.slice(4, 6) || "60", 16);
+  const b2 = parseInt(seedHex.slice(6, 8) || "80", 16);
+  playTone(280 + (b0 % 12) * 35, 0.09, "square", 0.18, 0);
+  playTone(360 + (b1 % 10) * 40, 0.09, "square", 0.18, 0.09);
+  playTone(440 + (b2 % 10) * 45, 0.12, "square", 0.18, 0.18);
 }
 
 // ---------- Procedural 8-bit Tamagotchi Renderer ----------
@@ -887,6 +923,15 @@ els.soundToggleBtn.addEventListener("click", () => {
   state.soundOn = !state.soundOn;
   els.soundToggleBtn.textContent = state.soundOn ? "SFX: ON" : "SFX: OFF";
   els.soundToggleBtn.classList.toggle("active", state.soundOn);
+  if (state.soundOn) {
+    ensureAudioCtx();
+    playTone(523.25, 0.08, "square", 0.18, 0);
+    playTone(659.25, 0.08, "square", 0.18, 0.08);
+    playTone(783.99, 0.14, "square", 0.18, 0.16);
+    startBgm();
+  } else {
+    stopBgm();
+  }
 });
 
 function updateBountyPreview(proof) {
