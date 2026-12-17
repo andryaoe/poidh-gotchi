@@ -1110,7 +1110,7 @@ document.getElementById("share-farcaster-btn")?.addEventListener("click", () => 
 });
 
 document.getElementById("share-x-btn")?.addEventListener("click", () => {
-  const appUrl = "https://poidh-gotchi.vercel.app";
+  const appUrl = "https://poidh-gotchi.vercel.app/?v=3";
   const text = encodeURIComponent(buildShareText());
   const url = encodeURIComponent(appUrl);
   window.open(`https://twitter.com/intent/tweet?text=${text}&url=${url}`, "_blank", "noopener,noreferrer");
