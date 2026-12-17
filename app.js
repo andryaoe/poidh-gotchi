@@ -26,6 +26,7 @@ const POIDH_BASE = "0x5555Fa783936C260f77385b4E153B9725feF1719";
 const state = {
   chain: "base",
   bountyId: 1601,
+  bountyInfo: { title: "", description: "" },
   claims: [],
   claimCursor: 0,
   eatenCount: 0,
@@ -82,6 +83,9 @@ const els = {
   previewDesc: document.getElementById("preview-desc"),
   previewMintBtn: document.getElementById("preview-mint-btn"),
   previewCopyBtn: document.getElementById("preview-copy-btn"),
+  judgeBtn: document.getElementById("judge-btn"),
+  judgeResults: document.getElementById("judge-results"),
+  bountyOpenLink: document.getElementById("bounty-open-link"),
 };
 
 function utf8ToHex(str) {
@@ -407,16 +411,26 @@ async function loadPoidhFeed(chain, bountyId) {
   state.chain = chain;
   state.bountyId = Number(bountyId);
   state.claimCursor = 0;
+  if (els.bountyOpenLink) els.bountyOpenLink.href = `https://poidh.xyz/${chain}/bounty/${bountyId}`;
+  if (els.judgeResults) { els.judgeResults.hidden = true; els.judgeResults.innerHTML = ""; }
   setPill(els.poidhPill, "loading", `poidh: Loading ${chain} #${bountyId}...`);
 
   try {
     const res = await fetch(`https://poidh.xyz/${chain}/bounty/${bountyId}/data`);
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const data = await res.json();
+    const bObj = data.bounty || data;
+    state.bountyInfo = {
+      title: bObj.title || bObj.name || `Bounty #${bountyId}`,
+      description: bObj.description || "",
+    };
     const rawClaims = Array.isArray(data.claims) ? data.claims : (data.bounty?.claims || []);
     state.claims = rawClaims.map((c, idx) => ({
       id: c.claimId ?? c.id ?? String(idx + 1),
       title: c.title || `Claim #${c.claimId || idx + 1}`,
+      description: c.description || "",
+      author: c.farcasterHandle || c.issuerName || (c.issuerAddress ? c.issuerAddress.slice(0, 8) + "…" : "anon"),
+      isAccepted: String(c.isAccepted || "").toLowerCase() === "true",
       uri: (c.uri || c.url || "").startsWith("ipfs://")
         ? "https://ipfs.io/ipfs/" + (c.uri || c.url).slice(7)
         : (c.uri || c.url || ""),
