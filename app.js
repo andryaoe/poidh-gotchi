@@ -43,6 +43,8 @@ const state = {
   catchScore: 0,
   catchLeft: 15,
   snacks: [],
+  pacLetters: [],
+  pacY: 56,
   duelData: null,
   currentSeed: "0x1744edd758673a3cc34b8338ec356226c58e9e6ee87f2f21f5b3208cf7558ee8",
   lastProof: null,
@@ -71,7 +73,6 @@ const els = {
   catchBtn: document.getElementById("catch-btn"),
   duelBtn: document.getElementById("duel-btn"),
   replayBtn: document.getElementById("replay-btn"),
-  mintBountyBtn: document.getElementById("mint-bounty-btn"),
   verifyMsg: document.getElementById("verify-msg"),
   eatenCount: document.getElementById("eaten-count"),
   sourceForm: document.getElementById("source-form"),
@@ -468,6 +469,14 @@ async function loadPoidhFeed(chain, bountyId) {
     const res = await fetch(`https://poidh.xyz/${chain}/bounty/${bountyId}/data`);
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const data = await res.json();
+    const bObj = data.bounty || data;
+    state.bountyInfo = {
+      title: bObj.title || bObj.name || "",
+      description: bObj.description || "",
+    };
+    if (els.bountyOpenLink) {
+      els.bountyOpenLink.href = `https://poidh.xyz/${chain}/bounty/${bountyId}`;
+    }
     const rawClaims = Array.isArray(data.claims) ? data.claims : (data.bounty?.claims || []);
     state.claims = rawClaims.map((c, idx) => ({
       id: c.claimId ?? c.id ?? String(idx + 1),
@@ -897,7 +906,6 @@ els.feedNowBtn.addEventListener("click", () => { state.mode = "idle"; feedNextCl
 els.catchBtn.addEventListener("click", startCatchGame);
 els.duelBtn.addEventListener("click", startGotchiDuel);
 els.replayBtn.addEventListener("click", handleVerifyReplay);
-els.mintBountyBtn.addEventListener("click", handleMintCraving);
 els.previewMintBtn.addEventListener("click", handleMintCraving);
 document.getElementById("preview-poidh-link")?.addEventListener("click", () => {
   navigator.clipboard?.writeText(`${els.previewTitle.textContent}\n\n${els.previewDesc.textContent}`);
@@ -969,6 +977,11 @@ function textSimilarity(a, b) {
   return Math.min(1, 0.6 * wordSim + 0.4 * bigramSim);
 }
 
+function isGotchiBounty(title, desc) {
+  const txt = `${title || ""} ${desc || ""}`.toLowerCase();
+  return txt.includes("poidh-gotchi") || txt.includes("chatevm replay(") || txt.includes("0x3165ad535cfde975687fcb1999a7b6f8e9b1c6d0");
+}
+
 async function judgeBountyClaims() {
   const resultsEl = els.judgeResults || document.getElementById("judge-results");
   const btnEl = els.judgeBtn || document.getElementById("judge-btn");
@@ -990,6 +1003,7 @@ async function judgeBountyClaims() {
     resultsEl.hidden = false;
     const bTitle = state.bountyInfo?.title || `Bounty #${state.bountyId}`;
     const bDesc = state.bountyInfo?.description || "";
+    const verifiedGotchi = isGotchiBounty(bTitle, bDesc);
     const targetQuote = extractTargetQuote(bTitle, bDesc);
     resultsEl.innerHTML = `<div class="judge-verdict">Target quote: “${targetQuote.slice(0, 60)}” — Hashing &amp; evaluating all (${state.claims.length}) claims via ChatEVM L1...</div>`;
     els.petSpeech.textContent = `⚖️ Hashing & judging ${state.claims.length} claims on #${state.bountyId}...`;
@@ -1039,7 +1053,11 @@ async function judgeBountyClaims() {
     }
 
     scored.sort((a, b) => b.total - a.total);
-    resultsEl.innerHTML = scored
+    const bannerHtml = verifiedGotchi
+      ? `<div class="judge-banner verified">✓ Verified POIDH-GOTCHI Bounty — ChatEVM L1 Hash-Match (75%) + Requirement (25%) active.</div>`
+      : `<div class="judge-banner warn">⚠️ Warning: Bounty #${state.bountyId} was NOT created via POIDH-GOTCHI. Scores below are for fun only — final winner depends on the bounty creator.</div>`;
+
+    resultsEl.innerHTML = bannerHtml + scored
       .map((item, idx) => {
         const c = item.claim;
         const badge = idx === 0 ? "🏆 #1 BEST MATCH" : `#${idx + 1}`;
