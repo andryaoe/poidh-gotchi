@@ -743,42 +743,56 @@ window.addEventListener("eip6963:announceProvider", (ev) => {
 window.dispatchEvent(new Event("eip6963:requestProvider"));
 
 const PROOF_CHALLENGES = [
-  {
-    badge: "🍕 Feed Gotchi",
-    titlePrefix: "Feed POIDH-GOTCHI",
-    task: "Snap a photo of a real snack, coffee, or meal to feed POIDH-GOTCHI while it's in this mood!",
-  },
-  {
-    badge: "🎨 Gotchi Fanart",
-    titlePrefix: "Draw POIDH-GOTCHI",
-    task: "Draw a quick doodle or 8-bit pixel sprite of POIDH-GOTCHI reacting to this mood and upload your artwork.",
-  },
-  {
-    badge: "👾 Gotchi Twin",
-    titlePrefix: "Spot a Gotchi Twin",
-    task: "Take a photo of a real pet, plushie, or retro handheld gadget that matches POIDH-GOTCHI's current mood.",
-  },
-  {
-    badge: "⚔️ Gotchi Meme",
-    titlePrefix: "Gotchi Mood Meme",
-    task: "Create a fun meme or reaction image of a retro pixel pet with this exact ChatEVM mood line.",
-  },
+  { badge: "🍕 Feed Gotchi", titlePrefix: "Feed POIDH-GOTCHI", task: "Snap a photo of a real snack, coffee, or meal to feed POIDH-GOTCHI" },
+  { badge: "🎨 Gotchi Fanart", titlePrefix: "Draw POIDH-GOTCHI", task: "Draw a quick doodle or 8-bit pixel sprite of POIDH-GOTCHI" },
+  { badge: "👾 Gotchi Twin", titlePrefix: "Spot a Gotchi Twin", task: "Photograph a real pet, plushie, or retro gadget matching Gotchi's vibe" },
+  { badge: "⚔️ Gotchi Meme", titlePrefix: "Gotchi Mood Meme", task: "Create a funny meme or reaction image featuring this ChatEVM line" },
+  { badge: "🌇 Sky & Clouds", titlePrefix: "Gotchi Sky Hunt", task: "Take a photo of the sky, clouds, or sunset that fits this mood" },
+  { badge: "💻 Desk Raid", titlePrefix: "Show Gotchi Desk", task: "Snap your workspace, keyboard, or late-night setup for Gotchi" },
+  { badge: "🚶 Street Snap", titlePrefix: "Gotchi Street Quest", task: "Capture an interesting street sign, neon light, or alley detail" },
+  { badge: "✍️ Paper Note", titlePrefix: "Handwritten Proof", task: "Write this mood line on paper or a sticky note in a creative spot" },
+  { badge: "🎨 Color Hunt", titlePrefix: "Gotchi Color Raid", task: "Find and photograph 3 everyday items of the same color together" },
+  { badge: "🪞 Reflection", titlePrefix: "Mirror & Shadow", task: "Capture a cool reflection in glass, water, or a dramatic shadow" },
+  { badge: "🕹️ Retro Tech", titlePrefix: "Retro Tech Hunt", task: "Snap any old-school gadget, console, cassette, or pixel screen" },
+  { badge: "📄 Origami Craft", titlePrefix: "Fold for Gotchi", task: "Fold a tiny paper boat, crane, or pixel shape and photograph it" },
+  { badge: "☕ Brew Ritual", titlePrefix: "Gotchi Brew Check", task: "Show your tea, coffee, or drink poured right next to something quirky" },
+  { badge: "🔢 Number Hunt", titlePrefix: "Lucky 1601 Hunt", task: "Spot the digits '16', '01', or a weird receipt number in real life" },
+  { badge: "🌿 Tiny Nature", titlePrefix: "Pocket Nature", task: "Photograph a leaf, flower, bug, or plant growing in an unexpected place" },
+  { badge: "🎭 Pareidolia", titlePrefix: "Hidden Face Hunt", task: "Find an everyday object that accidentally looks like a cute monster face" },
+];
+
+const QUEST_TWISTS = [
+  "with a tiny 'POIDH' tag or note visible in frame.",
+  "captured near natural window light or golden hour.",
+  "with a thumbs-up or peace sign in the corner.",
+  "featuring something circular or pixel-shaped.",
+  "paired with a 1-line rhyming claim title.",
+  "from an unusual low-angle or top-down perspective.",
+  "including something green (like Gotchi's LCD screen).",
+  "with two contrasting textures side by side.",
+  "taken indoors next to a screen or keyboard.",
+  "with a fun 3-word story in your claim title.",
+  "under dramatic shadow or night-time lighting.",
+  "while holding a coin, key, or everyday pocket item.",
 ];
 
 function buildBountyDraft(proof) {
   const reply = (proof?.reply || "hungry for onchain snacks").replace(/\s+/g, " ").trim();
   const prompt = proof?.prompt || "chatevm";
   const seed = proof?.seed || state.currentSeed;
-  const lastByte = parseInt(seed.slice(-2) || "00", 16);
-  const ch = PROOF_CHALLENGES[lastByte % PROOF_CHALLENGES.length];
-  const shortQuote = reply.length > 44 ? reply.slice(0, 41) + "..." : reply;
-  const title = `${ch.titlePrefix} — "${shortQuote}"`;
+  const b0 = parseInt(seed.slice(-2) || "00", 16);
+  const b1 = parseInt(seed.slice(-4, -2) || "00", 16);
+  const seedTag = seed.slice(2, 6).toUpperCase();
+  const ch = PROOF_CHALLENGES[b0 % PROOF_CHALLENGES.length];
+  const twist = QUEST_TWISTS[b1 % QUEST_TWISTS.length];
+  const shortQuote = reply.length > 38 ? reply.slice(0, 35) + "..." : reply;
+  const title = `${ch.titlePrefix} [${seedTag}] — "${shortQuote}"`;
   const desc = [
     `POIDH-GOTCHI's Ethereum L1 brain (ChatEVM) just felt this mood:`,
     `"${reply}"`,
     ``,
-    `Pet Quest (0.001 ETH on Base):`,
-    `${ch.task}`,
+    `Pet Quest #${seedTag} (0.001 ETH on Base):`,
+    `${ch.task} ${twist}`,
     ``,
     `Onchain mood proof: ChatEVM replay("${prompt}", ${seed}) on Ethereum Mainnet (0x3165Ad535cFde975687fcB1999a7b6F8E9b1C6D0).`,
   ].join("\n");
