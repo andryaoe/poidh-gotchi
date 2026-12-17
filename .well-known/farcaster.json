@@ -1,0 +1,18 @@
+{
+  "accountAssociation": {
+    "header": "eyJmaWQiOjc1NTQ2NiwidHlwZSI6ImN1c3RvZHkiLCJrZXkiOiIweEUxNEIxNkEwMDRkOTg4OUQ0ODNDNkUxMzI5M2RmYzY5YTAyZjNjQ2MifQ",
+    "payload": "eyJkb21haW4iOiJwb2lkaC1nb3RjaGkudmVyY2VsLmFwcCJ9",
+    "signature": "Y//QFovYkQobLD/XIHjtRGiXsaPI45fblQ7netVig8pPiHN0Kl8Ki+XmRmUnWRLDzNU0c9RcPaQhDTrhYLkMThw="
+  },
+  "frame": {
+    "version": "1",
+    "name": "POIDH-GOTCHI",
+    "iconUrl": "https://poidh-gotchi.vercel.app/og.png",
+    "homeUrl": "https://poidh-gotchi.vercel.app",
+    "imageUrl": "https://poidh-gotchi.vercel.app/og.png",
+    "buttonTitle": "Play POIDH-GOTCHI",
+    "splashImageUrl": "https://poidh-gotchi.vercel.app/og.png",
+    "splashBackgroundColor": "#141820",
+    "webhookUrl": "https://poidh-gotchi.vercel.app/api/webhook"
+  }
+}

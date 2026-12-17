@@ -4,15 +4,19 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>POIDH-GOTCHI — Autonomous Onchain Pet Powered by ChatEVM × poidh</title>
-  <meta name="description" content="An autonomous 8-bit onchain Tamagotchi whose brain is ChatEVM on Ethereum L1 and whose food is live poidh bounty claims. Built for poidh bounty #1601." />
+  <meta name="description" content="An autonomous 8-bit onchain Tamagotchi whose brain is ChatEVM on Ethereum L1 and whose food is live poidh bounty claims. Runs automatically with zero clicks. Built for poidh bounty #1601." />
+
+  <!-- Open Graph / Social Sharing (Bounty #1601) -->
   <meta property="og:type" content="website" />
   <meta property="og:title" content="POIDH-GOTCHI — ChatEVM × poidh (#1601)" />
   <meta property="og:description" content="An autonomous pixel pet living on Ethereum L1 (ChatEVM) that feeds on live poidh bounties. Built for poidh.xyz/base/bounty/1601." />
-  <meta property="og:image" content="./og.png" />
+  <meta property="og:url" content="https://poidh-gotchi.vercel.app" />
+  <meta property="og:image" content="https://poidh-gotchi.vercel.app/og.png" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="POIDH-GOTCHI — ChatEVM × poidh (#1601)" />
   <meta name="twitter:description" content="Autonomous 8-bit Tamagotchi powered by ChatEVM L1 and poidh. Built for poidh bounty #1601." />
-  <meta name="twitter:image" content="./og.png" />
+  <meta name="twitter:image" content="https://poidh-gotchi.vercel.app/og.png" />
+
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet" />
@@ -34,24 +38,40 @@
     </header>
 
     <main class="main-grid">
+      <!-- Left: Retro Handheld Device -->
       <section class="device-casing">
         <div class="device-screws"><span>+</span><span>POIDH × CHATEVM</span><span>+</span></div>
+
         <div class="lcd-bezel">
           <div class="lcd-hud">
             <span id="pet-stage">STAGE 1: EGG</span>
             <span id="pet-countdown">NEXT AUTO-FEED: 12s</span>
           </div>
+
           <div class="lcd-screen">
             <canvas id="pet-canvas" width="240" height="160"></canvas>
-            <div class="speech-bubble" id="pet-speech">Waking up 200K-parameter brain on Ethereum L1...</div>
+            <div class="speech-bubble" id="pet-speech">
+              Waking up 200K-parameter brain on Ethereum L1...
+            </div>
           </div>
+
           <div class="stat-bars">
-            <div class="stat"><label>HUNGER</label><div class="bar"><div id="bar-hunger" style="width: 75%"></div></div></div>
-            <div class="stat"><label>CHAOS</label><div class="bar"><div id="bar-chaos" style="width: 30%"></div></div></div>
-            <div class="stat"><label>EVOLUTION</label><div class="bar"><div id="bar-xp" style="width: 15%"></div></div></div>
+            <div class="stat">
+              <label>HUNGER</label>
+              <div class="bar"><div id="bar-hunger" style="width: 75%"></div></div>
+            </div>
+            <div class="stat">
+              <label>CHAOS</label>
+              <div class="bar"><div id="bar-chaos" style="width: 30%"></div></div>
+            </div>
+            <div class="stat">
+              <label>EVOLUTION</label>
+              <div class="bar"><div id="bar-xp" style="width: 15%"></div></div>
+            </div>
           </div>
         </div>
 
+        <!-- Current Meal / Claim Being Consumed -->
         <div class="meal-strip" id="meal-strip">
           <img id="meal-thumb" alt="" hidden />
           <div class="meal-info">
@@ -60,6 +80,7 @@
           </div>
         </div>
 
+        <!-- Minimal EVM Instruction Controls -->
         <div class="persona-row" id="persona-row">
           <span class="persona-label">BRAIN:</span>
           <button type="button" class="persona-btn active" data-prefix="roast">Gremlin</button>
@@ -84,13 +105,14 @@
         <div id="verify-msg" class="verify-msg"></div>
       </section>
 
+      <!-- Right: Autonomous Brain Log & Bounty Source -->
       <section class="telemetry-panel">
         <div class="panel-card bounty-preview-card">
           <div class="panel-head">
             <h2>Auto-Bounty Idea Preview</h2>
             <span id="preview-mode-badge" class="mode-badge">📸 Photo Proof</span>
           </div>
-          <p class="preview-hint">Generated live from your pet's ChatEVM brain. Click <strong>Mint This Bounty</strong> to publish it as a real 0.001 ETH poidh bounty.</p>
+          <p class="preview-hint">Generated live from your pet's ChatEVM brain. Click <strong>Mint Craving (Base)</strong> to publish it as a real 0.001 ETH poidh bounty.</p>
           <div class="preview-box">
             <strong id="preview-title">Waiting for pet's first thought...</strong>
             <p id="preview-desc">The pet will automatically propose a weird bounty idea after eating its first poidh claim.</p>
@@ -101,6 +123,7 @@
             <button type="button" id="preview-copy-btn" class="btn btn-ghost btn-sm" style="color:#f3f4f6;border-color:#3a4150;">Copy Idea</button>
           </div>
         </div>
+
         <div class="panel-card">
           <div class="panel-head">
             <h2>poidh Food Source</h2>
@@ -151,6 +174,7 @@
       </section>
     </main>
   </div>
+
   <script type="module" src="./app.js"></script>
 </body>
 </html>

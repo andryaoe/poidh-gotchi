@@ -3,8 +3,8 @@
 
 const CHATEVM_ADDRESS = "0x3165Ad535cFde975687fcB1999a7b6F8E9b1C6D0";
 const SELECTORS = {
-  chat: "0x5277e753",
-  replay: "0xdc39e370",
+  chat: "0x5277e753",   // chat(bytes)
+  replay: "0xdc39e370", // replay(bytes,bytes32)
 };
 
 const ETH_RPCS = [
@@ -35,10 +35,10 @@ const state = {
   xp: 10,
   autoMode: true,
   soundOn: false,
-  countdown: 12,
+  countdown: 25,
   isInferring: false,
   persona: "roast",
-  mode: "idle",
+  mode: "idle", // "idle" | "catch" | "duel"
   petX: 88,
   catchScore: 0,
   catchLeft: 15,
@@ -88,6 +88,7 @@ const els = {
   bountyOpenLink: document.getElementById("bounty-open-link"),
 };
 
+// ---------- Hex & ABI Helpers ----------
 function utf8ToHex(str) {
   return Array.from(new TextEncoder().encode(str), (b) => b.toString(16).padStart(2, "0")).join("");
 }
@@ -121,6 +122,7 @@ function decodeChatResponse(resultHex) {
   const word0 = parseInt(clean.slice(0, 64), 16);
   const word1 = parseInt(clean.slice(64, 128), 16);
 
+  // Struct (bytes prompt, bytes reply, bytes32 seed)
   if (word0 === 32 && word1 === 96 && clean.length >= 256) {
     const structStart = 64;
     const replyOff = structStart + parseInt(clean.slice(structStart + 64, structStart + 128), 16) * 2;
@@ -136,6 +138,7 @@ function decodeChatResponse(resultHex) {
   throw new Error("Unrecognized ABI layout");
 }
 
+// ---------- Ethereum L1 Multi-RPC ----------
 async function ethCall(data) {
   let lastErr = null;
   for (const rpc of ETH_RPCS) {
@@ -195,6 +198,7 @@ async function askChatEVM(rawPrompt) {
   throw new Error("12-token limit exceeded");
 }
 
+// ---------- 8-bit Audio Synth ----------
 let audioCtx = null;
 function playSeedChirp(seedHex) {
   if (!state.soundOn) return;
@@ -219,6 +223,8 @@ function playSeedChirp(seedHex) {
     });
   } catch (_) {}
 }
+
+// ---------- Procedural 8-bit Tamagotchi Renderer ----------
 function drawPixelSprite(ctx, seedHex, stageIdx, startX, startY, px = 8, blink = false) {
   const seed = seedHex.replace(/^0x/, "").padEnd(64, "a");
   const bytes = [];
@@ -275,6 +281,7 @@ function drawPet() {
   const blink = state.animTick % 45 < 3;
 
   if (state.mode === "catch") {
+    // Update falling snacks
     if (Math.random() < 0.28) {
       state.snacks.push({ x: 16 + Math.floor(Math.random() * (w - 36)), y: 8 });
     }
@@ -335,6 +342,7 @@ function drawPet() {
     if (d.flashA > 0) d.flashA--;
     if (d.flashB > 0) d.flashB--;
 
+    // Projectile pixel fireball
     if (d.projActive) {
       ctx.fillStyle = "#1e2a18";
       ctx.fillRect(d.projX, 72, 12, 8);
@@ -342,6 +350,7 @@ function drawPet() {
       ctx.fillRect(d.projX + 3, 74, 4, 4);
     }
 
+    // Floating damage / KO banner
     if (d.banner) {
       ctx.fillStyle = "#1e2a18";
       ctx.font = "bold 12px monospace";
@@ -356,31 +365,69 @@ function drawPet() {
     return;
   }
 
-  const px = 8;
-  const bobY = Math.round(Math.sin(state.animTick * 0.14) * 3) + (state.eatFlash > 0 || state.loveFlash > 0 ? -4 : 0);
-  const startX = Math.floor(w / 2) - 4 * px;
-  const startY = 36 + bobY;
+  // Idle mode: Pac-Man style Gotchi on the left chasing & eating claim title letters across 3 lanes
+  const px = 5;
+  const spriteSize = 8 * px;
+  const startX = 16;
+
+  if (state.pacLetters.length === 0 && state.claims.length > 0) {
+    const fallbackClaim = state.claims[Math.floor(Math.random() * state.claims.length)];
+    spawnPacLetters(fallbackClaim.title);
+  }
+
+  let targetY = 56;
+  if (state.pacLetters.length > 0) {
+    const nextL = state.pacLetters[0];
+    targetY = Math.max(18, Math.min(104, nextL.y - 22));
+  }
+  state.pacY += (targetY - state.pacY) * 0.25;
+  const bobY = Math.round(Math.sin(state.animTick * 0.22) * 2);
+  const startY = Math.round(state.pacY) + bobY;
 
   drawPixelSprite(ctx, state.currentSeed, stageIdx, startX, startY, px, blink);
+
+  // Chomp mouth animation on right edge of sprite
+  if (state.animTick % 6 < 3) {
+    ctx.fillStyle = "#c7d3b4";
+    ctx.fillRect(startX + spriteSize - 8, startY + 14, 10, 10);
+  }
+
+  // Move and render marching letters from right to left
+  ctx.font = "bold 12px monospace";
+  const remaining = [];
+  for (const l of state.pacLetters) {
+    l.x -= 2.4;
+    if (l.x <= startX + spriteSize - 4 && Math.abs((l.y - 22) - state.pacY) < 22) {
+      state.eatFlash = 4;
+      continue; // Eaten by Gotchi!
+    }
+    if (l.x > -12) {
+      ctx.fillStyle = "#1e2a18";
+      ctx.fillText(l.ch, l.x, l.y);
+      remaining.push(l);
+    }
+  }
+  state.pacLetters = remaining;
 
   if (state.eatFlash > 0) {
     state.eatFlash--;
     ctx.fillStyle = "#1e2a18";
-    ctx.font = "bold 12px monospace";
-    ctx.fillText("NOM! +XP", startX + 74, startY + 12);
+    ctx.font = "bold 11px monospace";
+    ctx.fillText("NOM!", startX + spriteSize + 4, startY + 10);
   }
   if (state.loveFlash > 0) {
     state.loveFlash--;
     ctx.fillStyle = "#1e2a18";
-    ctx.font = "bold 13px monospace";
-    ctx.fillText("♥ +2 XP", startX + 72, startY + 26);
+    ctx.font = "bold 12px monospace";
+    ctx.fillText("♥ +2 XP", startX + spriteSize + 4, startY + 24);
   }
 
   ctx.fillStyle = "rgba(30, 42, 24, 0.2)";
-  ctx.fillRect(startX + px, 112, 6 * px, 4);
+  ctx.fillRect(startX + 4, startY + spriteSize + 2, spriteSize - 8, 3);
   state.animTick++;
 }
 
+// ---------- Status & Logs ----------
 function setPill(el, mode, text) {
   el.classList.remove("loading", "error");
   if (mode) el.classList.add(mode);
@@ -405,32 +452,26 @@ function appendLog(sourceLabel, proof) {
     <div class="log-reply">“${proof.reply}”</div>
   `;
   els.brainLog.prepend(item);
-  while (els.brainLog.children.length > 20) els.brainLog.lastChild.remove();
+  while (els.brainLog.children.length > 20) {
+    els.brainLog.lastChild.remove();
+  }
 }
+
+// ---------- Autonomous Core Loop ----------
 async function loadPoidhFeed(chain, bountyId) {
   state.chain = chain;
   state.bountyId = Number(bountyId);
   state.claimCursor = 0;
-  if (els.bountyOpenLink) els.bountyOpenLink.href = `https://poidh.xyz/${chain}/bounty/${bountyId}`;
-  if (els.judgeResults) { els.judgeResults.hidden = true; els.judgeResults.innerHTML = ""; }
   setPill(els.poidhPill, "loading", `poidh: Loading ${chain} #${bountyId}...`);
 
   try {
     const res = await fetch(`https://poidh.xyz/${chain}/bounty/${bountyId}/data`);
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const data = await res.json();
-    const bObj = data.bounty || data;
-    state.bountyInfo = {
-      title: bObj.title || bObj.name || `Bounty #${bountyId}`,
-      description: bObj.description || "",
-    };
     const rawClaims = Array.isArray(data.claims) ? data.claims : (data.bounty?.claims || []);
     state.claims = rawClaims.map((c, idx) => ({
       id: c.claimId ?? c.id ?? String(idx + 1),
       title: c.title || `Claim #${c.claimId || idx + 1}`,
-      description: c.description || "",
-      author: c.farcasterHandle || c.issuerName || (c.issuerAddress ? c.issuerAddress.slice(0, 8) + "…" : "anon"),
-      isAccepted: String(c.isAccepted || "").toLowerCase() === "true",
       uri: (c.uri || c.url || "").startsWith("ipfs://")
         ? "https://ipfs.io/ipfs/" + (c.uri || c.url).slice(7)
         : (c.uri || c.url || ""),
@@ -443,12 +484,29 @@ async function loadPoidhFeed(chain, bountyId) {
   }
 }
 
+function spawnPacLetters(titleText) {
+  const words = (titleText || "poidh snack").trim().split(/\s+/).filter(Boolean).slice(0, 6);
+  const lanes = [34, 76, 118];
+  const letters = [];
+  let cursorX = 244;
+  words.forEach((word, wIdx) => {
+    const laneY = lanes[(wIdx + Math.floor(Math.random() * 2)) % lanes.length];
+    for (const ch of word) {
+      letters.push({ ch, x: cursorX, y: laneY });
+      cursorX += 11;
+    }
+    cursorX += 16;
+  });
+  state.pacLetters = letters;
+}
+
 async function feedNextClaimAuto() {
   if (state.isInferring || state.claims.length === 0) return;
   const claim = state.claims[state.claimCursor % state.claims.length];
   state.claimCursor++;
 
   els.mealTitle.textContent = `#${claim.id} — ${claim.title}`;
+  spawnPacLetters(claim.title);
   if (claim.uri) {
     els.mealThumb.hidden = false;
     els.mealThumb.src = claim.uri;
@@ -471,10 +529,10 @@ async function runPetThought(promptText, label) {
     state.currentSeed = proof.seed;
     state.lastProof = proof;
     state.eatenCount++;
-    state.eatFlash = 14;
-    state.hunger = Math.min(100, state.hunger + 18);
+    state.eatFlash = 10;
+    state.hunger = Math.min(100, state.hunger + 14);
     state.chaos = (state.chaos + (parseInt(proof.seed.slice(2, 4), 16) % 25)) % 100;
-    state.xp = Math.min(100, state.xp + 12);
+    state.xp = Math.min(100, state.xp + 4);
 
     els.petSpeech.textContent = `“${proof.reply}”`;
     els.replayBtn.disabled = false;
@@ -491,10 +549,11 @@ async function runPetThought(promptText, label) {
   } finally {
     state.isInferring = false;
     els.feedNowBtn.disabled = false;
-    state.countdown = 12;
+    state.countdown = 25;
   }
 }
 
+// ---------- Interactive Mini-Game: Snack Catch ----------
 let catchTimer = null;
 function startCatchGame() {
   if (state.mode === "catch") return;
@@ -518,30 +577,39 @@ function startCatchGame() {
   }, 1000);
 }
 
+// ---------- Interactive Mode: Gotchi Duel ----------
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function animateStrike(side, dmg, seed) {
   const d = state.duelData;
+  // 1. Lunge forward
   if (side === "A") d.xA = 46; else d.xB = 138;
   await sleep(160);
 
+  // 2. Launch pixel fireball
   d.projActive = true;
   const startX = side === "A" ? 78 : 138;
   const endX = side === "A" ? 150 : 66;
-  for (let i = 0; i <= 6; i++) {
-    d.projX = startX + ((endX - startX) * i) / 6;
+  const steps = 6;
+  for (let i = 0; i <= steps; i++) {
+    d.projX = startX + ((endX - startX) * i) / steps;
     await sleep(45);
   }
   d.projActive = false;
 
+  // 3. Impact + Shake + Flash + HP Drain
   if (side === "A") d.xA = 26; else d.xB = 158;
   d.shake = 6;
   if (side === "A") {
-    d.flashB = 8; d.banner = `-${dmg}!`; d.bannerX = 160;
+    d.flashB = 8;
+    d.banner = `-${dmg}!`;
+    d.bannerX = 160;
     const target = Math.max(0, d.hpB - dmg);
     while (d.hpB > target) { d.hpB = Math.max(target, d.hpB - 4); await sleep(35); }
   } else {
-    d.flashA = 8; d.banner = `-${dmg}!`; d.bannerX = 32;
+    d.flashA = 8;
+    d.banner = `-${dmg}!`;
+    d.bannerX = 32;
     const target = Math.max(0, d.hpA - dmg);
     while (d.hpA > target) { d.hpA = Math.max(target, d.hpA - 4); await sleep(35); }
   }
@@ -560,9 +628,11 @@ async function startGotchiDuel() {
   if (b.id === a.id) b = state.claims[(state.claims.indexOf(a) + 1) % state.claims.length];
 
   state.duelData = {
-    a, b, hpA: 100, hpB: 100, xA: 26, xB: 158,
+    a, b, hpA: 100, hpB: 100,
+    xA: 26, xB: 158,
     seedA: state.currentSeed, seedB: state.currentSeed,
-    flashA: 0, flashB: 0, shake: 0, projActive: false, projX: 0,
+    flashA: 0, flashB: 0, shake: 0,
+    projActive: false, projX: 0,
     banner: "FIGHT!", bannerX: 96, ko: null,
   };
   els.petSpeech.textContent = `⚔️ DUEL: #${a.id} vs #${b.id} — Ready!`;
@@ -570,6 +640,7 @@ async function startGotchiDuel() {
   state.duelData.banner = "";
 
   try {
+    // Round 1: Pet A attacks
     els.petSpeech.textContent = `🔥 #${a.id} charges L1 attack...`;
     const pA = await askChatEVM(`attack ${a.title}`);
     state.duelData.seedA = pA.seed;
@@ -578,6 +649,7 @@ async function startGotchiDuel() {
     appendLog(`Duel R1: #${a.id} (-${dmgA} HP)`, pA);
     await animateStrike("A", dmgA, pA.seed);
 
+    // Round 2: Pet B counter-attacks
     els.petSpeech.textContent = `⚡ #${b.id} counters on Ethereum L1...`;
     const pB = await askChatEVM(`attack ${b.title}`);
     state.duelData.seedB = pB.seed;
@@ -586,6 +658,7 @@ async function startGotchiDuel() {
     appendLog(`Duel R2: #${b.id} (-${dmgB} HP)`, pB);
     await animateStrike("B", dmgB, pB.seed);
 
+    // Round 3: Final Finisher!
     const finisherSide = state.duelData.hpA >= state.duelData.hpB ? "A" : "B";
     const finisherClaim = finisherSide === "A" ? a : b;
     els.petSpeech.textContent = `💥 FINAL STRIKE by #${finisherClaim.id}!`;
@@ -607,6 +680,7 @@ async function startGotchiDuel() {
   }
 }
 
+// ---------- EVM Wallet: Mint Craving as Base Bounty ----------
 function encodeCreateSoloBounty(name, desc) {
   const s1 = utf8ToHex(name);
   const s2 = utf8ToHex(desc);
@@ -628,10 +702,26 @@ window.addEventListener("eip6963:announceProvider", (ev) => {
 window.dispatchEvent(new Event("eip6963:requestProvider"));
 
 const PROOF_CHALLENGES = [
-  { badge: "🍕 Feed Gotchi", titlePrefix: "Feed POIDH-GOTCHI", task: "Snap a photo of a real snack, coffee, or meal to feed POIDH-GOTCHI while it's in this mood!" },
-  { badge: "🎨 Gotchi Fanart", titlePrefix: "Draw POIDH-GOTCHI", task: "Draw a quick doodle or 8-bit pixel sprite of POIDH-GOTCHI reacting to this mood and upload your artwork." },
-  { badge: "👾 Gotchi Twin", titlePrefix: "Spot a Gotchi Twin", task: "Take a photo of a real pet, plushie, or retro handheld gadget that matches POIDH-GOTCHI's current mood." },
-  { badge: "⚔️ Gotchi Meme", titlePrefix: "Gotchi Mood Meme", task: "Create a fun meme or reaction image of a retro pixel pet with this exact ChatEVM mood line." },
+  {
+    badge: "🍕 Feed Gotchi",
+    titlePrefix: "Feed POIDH-GOTCHI",
+    task: "Snap a photo of a real snack, coffee, or meal to feed POIDH-GOTCHI while it's in this mood!",
+  },
+  {
+    badge: "🎨 Gotchi Fanart",
+    titlePrefix: "Draw POIDH-GOTCHI",
+    task: "Draw a quick doodle or 8-bit pixel sprite of POIDH-GOTCHI reacting to this mood and upload your artwork.",
+  },
+  {
+    badge: "👾 Gotchi Twin",
+    titlePrefix: "Spot a Gotchi Twin",
+    task: "Take a photo of a real pet, plushie, or retro handheld gadget that matches POIDH-GOTCHI's current mood.",
+  },
+  {
+    badge: "⚔️ Gotchi Meme",
+    titlePrefix: "Gotchi Mood Meme",
+    task: "Create a fun meme or reaction image of a retro pixel pet with this exact ChatEVM mood line.",
+  },
 ];
 
 function buildBountyDraft(proof) {
@@ -669,12 +759,9 @@ function buildPoidhTxUrl(title, desc) {
 async function handleMintCraving() {
   const { title, desc } = buildBountyDraft(state.lastProof);
 
-
   const provider = eip6963Providers[0] || window.ethereum || null;
   if (!provider) {
-    navigator.clipboard?.writeText(`${title}
-
-${desc}`);
+    navigator.clipboard?.writeText(`${title}\n\n${desc}`);
     const txUrl = buildPoidhTxUrl(title, desc);
     const dappUrl = window.location.href.replace(/^https?:\/\//, "");
     els.verifyMsg.innerHTML = `<a href="${txUrl}" target="_blank" rel="noopener" style="color:#22c55e;text-decoration:underline;font-weight:700;">Review &amp; Create on poidh.xyz &nearr;</a> or <a href="https://metamask.app.link/dapp/${dappUrl}" target="_blank" rel="noopener" style="color:#f59e0b;text-decoration:underline;">Open in MetaMask App &nearr;</a>`;
@@ -704,8 +791,9 @@ ${desc}`);
     }
 
     const data = encodeCreateSoloBounty(title, desc);
-    const value = "0x38d7ea4c68000";
+    const value = "0x38d7ea4c68000"; // 0.001 ETH (poidh Base minimum)
 
+    // Dry-run on Base before prompting wallet signature
     const simRes = await fetch("https://mainnet.base.org", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -738,6 +826,7 @@ async function handleVerifyReplay() {
   }
 }
 
+// ---------- Timers & Events ----------
 setInterval(drawPet, 90);
 
 setInterval(() => {
@@ -754,6 +843,7 @@ setInterval(() => {
   }
 }, 1000);
 
+// Tap Canvas: Pet in Idle mode, Move Left/Right in Catch mode
 els.petCanvas.addEventListener("click", (e) => {
   const rect = els.petCanvas.getBoundingClientRect();
   const relX = (e.clientX - rect.left) / rect.width;
@@ -809,7 +899,9 @@ els.duelBtn.addEventListener("click", startGotchiDuel);
 els.replayBtn.addEventListener("click", handleVerifyReplay);
 els.mintBountyBtn.addEventListener("click", handleMintCraving);
 els.previewMintBtn.addEventListener("click", handleMintCraving);
-document.getElementById("preview-poidh-link")?.addEventListener("click", () => { navigator.clipboard?.writeText(`${els.previewTitle.textContent}\n\n${els.previewDesc.textContent}`); });
+document.getElementById("preview-poidh-link")?.addEventListener("click", () => {
+  navigator.clipboard?.writeText(`${els.previewTitle.textContent}\n\n${els.previewDesc.textContent}`);
+});
 els.previewCopyBtn.addEventListener("click", () => {
   navigator.clipboard?.writeText(`${els.previewTitle.textContent}\n${els.previewDesc.textContent}`);
   els.previewCopyBtn.textContent = "Copied!";
@@ -838,6 +930,44 @@ document.querySelectorAll(".chip").forEach((chip) => {
   });
 });
 
+async function sha256Hex(text) {
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+  return "0x" + Array.from(new Uint8Array(buf), (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+function extractTargetQuote(title, desc) {
+  const m = (desc || "").match(/"([^"]{4,120})"/);
+  if (m) return m[1].trim();
+  const t = (title || "").match(/"([^"]{4,120})"/);
+  return (t ? t[1] : title || "").trim();
+}
+
+function textSimilarity(a, b) {
+  const norm = (s) => s.toLowerCase().replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ").trim();
+  const sa = norm(a);
+  const sb = norm(b);
+  if (!sa || !sb) return 0;
+  if (sa === sb) return 1;
+
+  const wa = new Set(sa.split(" ").filter(Boolean));
+  const wb = new Set(sb.split(" ").filter(Boolean));
+  let shared = 0;
+  for (const w of wa) if (wb.has(w)) shared++;
+  const wordSim = shared / Math.max(wa.size, wb.size, 1);
+
+  const bigrams = (s) => {
+    const out = new Set();
+    for (let i = 0; i < s.length - 1; i++) out.add(s.slice(i, i + 2));
+    return out;
+  };
+  const ba = bigrams(sa);
+  const bb = bigrams(sb);
+  let biHit = 0;
+  for (const g of ba) if (bb.has(g)) biHit++;
+  const bigramSim = (2 * biHit) / Math.max(ba.size + bb.size, 1);
+
+  return Math.min(1, 0.6 * wordSim + 0.4 * bigramSim);
+}
 
 async function judgeBountyClaims() {
   const resultsEl = els.judgeResults || document.getElementById("judge-results");
@@ -860,8 +990,9 @@ async function judgeBountyClaims() {
     resultsEl.hidden = false;
     const bTitle = state.bountyInfo?.title || `Bounty #${state.bountyId}`;
     const bDesc = state.bountyInfo?.description || "";
-    resultsEl.innerHTML = `<div class="judge-verdict">Gotchi is reading "${bTitle.slice(0, 48)}" &amp; evaluating all (${state.claims.length}) claims via ChatEVM L1...</div>`;
-    els.petSpeech.textContent = `⚖️ Judging ${state.claims.length} claims on #${state.bountyId}...`;
+    const targetQuote = extractTargetQuote(bTitle, bDesc);
+    resultsEl.innerHTML = `<div class="judge-verdict">Target quote: “${targetQuote.slice(0, 60)}” — Hashing &amp; evaluating all (${state.claims.length}) claims via ChatEVM L1...</div>`;
+    els.petSpeech.textContent = `⚖️ Hashing & judging ${state.claims.length} claims on #${state.bountyId}...`;
 
     const reqWords = new Set(
       `${bTitle} ${bDesc}`
@@ -876,6 +1007,7 @@ async function judgeBountyClaims() {
     for (let i = 0; i < pool.length; i++) {
       const c = pool[i];
       if (btnEl) btnEl.textContent = `Judging ${i + 1}/${pool.length}...`;
+
       const claimWords = `${c.title || ""} ${c.description || ""}`
         .toLowerCase()
         .replace(/[^a-z0-9\s]/g, " ")
@@ -883,21 +1015,25 @@ async function judgeBountyClaims() {
         .filter(Boolean);
       let hits = 0;
       for (const w of new Set(claimWords)) if (reqWords.has(w)) hits++;
-      const reqScore = Math.min(45, hits * 9) + (c.uri ? 15 : 0);
+      const reqScore = Math.min(15, hits * 3) + (c.uri ? 10 : 0);
 
-      let l1Score = 25;
+      const claimHash = await sha256Hex(`${state.chain}:${state.bountyId}:${c.id}:${c.author || ""}:${c.uri || ""}:${c.title || ""}`);
+      const hashPrompt = `hash ${claimHash.slice(2, 10)}`;
+      let hashScore = 0;
       let verdict = "L1 skipped";
       try {
-        const proof = await askChatEVM(`judge ${c.title || "claim"}`);
-        l1Score = 15 + (parseInt(proof.seed.slice(2, 4), 16) % 26);
+        const proof = await askChatEVM(hashPrompt);
+        const sim = textSimilarity(proof.reply, targetQuote);
+        hashScore = Math.round(sim * 75);
         verdict = `“${proof.reply}”`;
       } catch (_) {}
 
       scored.push({
         claim: c,
-        total: Math.min(100, reqScore + l1Score),
+        claimHash,
+        total: Math.min(100, hashScore + reqScore),
+        hashScore,
         reqScore,
-        l1Score,
         verdict,
       });
     }
@@ -919,7 +1055,7 @@ async function judgeBountyClaims() {
                 <span class="judge-score">${item.total}/100</span>
               </div>
               <div class="judge-title">${c.title}</div>
-              <div class="judge-verdict">Match ${item.reqScore}/60 + L1 ${item.l1Score}/40 — ${item.verdict}</div>
+              <div class="judge-verdict">Hash ${item.claimHash.slice(0, 12)}… • Hash-Match ${item.hashScore}/75 + Req ${item.reqScore}/25 — ${item.verdict}</div>
             </div>
           </div>
         `;
@@ -945,5 +1081,6 @@ document.getElementById("quick-judge-btn")?.addEventListener("click", () => {
   judgeBountyClaims();
 });
 
+// Boot automatically!
 updateBars();
 loadPoidhFeed("base", 1601);
