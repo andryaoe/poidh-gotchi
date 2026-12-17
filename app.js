@@ -624,7 +624,7 @@ async function handleMintCraving() {
   if (!provider) {
     navigator.clipboard?.writeText(`${title}\n${desc}`);
     const dappUrl = window.location.href.replace(/^https?:\/\//, "");
-    els.verifyMsg.innerHTML = `Wallet tidak terdeteksi di browser ini. Ide sudah di-copy! <a href="https://metamask.app.link/dapp/${dappUrl}" target="_blank" style="color:#f59e0b;text-decoration:underline;">Buka di MetaMask App &nearr;</a>`;
+    els.verifyMsg.innerHTML = `Ide sudah di-copy! <a href="https://poidh.xyz/base" target="_blank" rel="noopener" style="color:#22c55e;text-decoration:underline;font-weight:700;">Lanjut buat di poidh.xyz &nearr;</a> atau <a href="https://metamask.app.link/dapp/${dappUrl}" target="_blank" rel="noopener" style="color:#f59e0b;text-decoration:underline;">Buka di MetaMask App &nearr;</a>`;
     return;
   }
 
@@ -756,6 +756,7 @@ els.duelBtn.addEventListener("click", startGotchiDuel);
 els.replayBtn.addEventListener("click", handleVerifyReplay);
 els.mintBountyBtn.addEventListener("click", handleMintCraving);
 els.previewMintBtn.addEventListener("click", handleMintCraving);
+document.getElementById("preview-poidh-link")?.addEventListener("click", () => { navigator.clipboard?.writeText(`${els.previewTitle.textContent}\n\n${els.previewDesc.textContent}`); });
 els.previewCopyBtn.addEventListener("click", () => {
   navigator.clipboard?.writeText(`${els.previewTitle.textContent}\n${els.previewDesc.textContent}`);
   els.previewCopyBtn.textContent = "Copied!";
