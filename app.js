@@ -1081,6 +1081,27 @@ document.getElementById("quick-judge-btn")?.addEventListener("click", () => {
   judgeBountyClaims();
 });
 
+function buildShareText() {
+  const stage = els.petStage?.textContent || "POIDH-GOTCHI";
+  const quote = (state.lastProof?.reply || "Nomming live poidh claims on Ethereum L1!").replace(/\s+/g, " ").trim();
+  const shortQuote = quote.length > 90 ? quote.slice(0, 87) + "..." : quote;
+  return `👾 My POIDH-GOTCHI (${stage}) just ran on Ethereum L1 via @chatevm:\n\n“${shortQuote}”\n\nEating @poidhxyz bounty #${state.bountyId} claims & judging winners onchain! Try it live 👇`;
+}
+
+document.getElementById("share-farcaster-btn")?.addEventListener("click", () => {
+  const appUrl = "https://poidh-gotchi.vercel.app";
+  const text = encodeURIComponent(buildShareText());
+  const embed = encodeURIComponent(appUrl);
+  window.open(`https://warpcast.com/~/compose?text=${text}&embeds[]=${embed}`, "_blank", "noopener,noreferrer");
+});
+
+document.getElementById("share-x-btn")?.addEventListener("click", () => {
+  const appUrl = "https://poidh-gotchi.vercel.app";
+  const text = encodeURIComponent(buildShareText());
+  const url = encodeURIComponent(appUrl);
+  window.open(`https://twitter.com/intent/tweet?text=${text}&url=${url}`, "_blank", "noopener,noreferrer");
+});
+
 // Boot automatically!
 updateBars();
 loadPoidhFeed("base", 1601);

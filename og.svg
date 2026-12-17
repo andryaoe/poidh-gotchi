@@ -1,20 +1,75 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
-  <rect width="1200" height="630" fill="#111318" />
-  <rect x="60" y="60" width="440" height="510" rx="34" fill="#f3efe4" stroke="#d5cebe" stroke-width="6" />
-  <rect x="95" y="105" width="370" height="310" rx="18" fill="#23272e" />
-  <rect x="115" y="125" width="330" height="230" rx="10" fill="#c7d3b4" />
-  <rect x="230" y="170" width="100" height="100" fill="#1e2a18" />
-  <rect x="250" y="195" width="20" height="20" fill="#c7d3b4" />
-  <rect x="290" y="195" width="20" height="20" fill="#c7d3b4" />
-  <rect x="230" y="150" width="20" height="20" fill="#1e2a18" />
-  <rect x="310" y="150" width="20" height="20" fill="#1e2a18" />
-  <text x="280" y="330" text-anchor="middle" font-family="monospace" font-size="18" fill="#1e2a18">"NOM! +XP"</text>
-  <rect x="130" y="455" width="140" height="44" rx="10" fill="#10b981" />
-  <rect x="290" y="455" width="140" height="44" rx="10" fill="#f59e0b" />
-  <text x="560" y="160" font-family="monospace" font-size="22" fill="#f59e0b">POIDH BOUNTY #1601 • CHATEVM × POIDH</text>
-  <text x="560" y="245" font-family="sans-serif" font-size="68" font-weight="bold" fill="#f3f4f6">POIDH-GOTCHI</text>
-  <text x="560" y="315" font-family="sans-serif" font-size="30" fill="#9ca3af">Autonomous 8-bit Pet Living on Ethereum L1</text>
-  <text x="560" y="395" font-family="monospace" font-size="22" fill="#6ee7b7">• Brain: ChatEVM (200K params, eth_call)</text>
-  <text x="560" y="438" font-family="monospace" font-size="22" fill="#6ee7b7">• Food: Live poidh Bounty Claims</text>
-  <text x="560" y="481" font-family="monospace" font-size="22" fill="#6ee7b7">• Zero Clicks • Zero Backend • Zero Maintenance</text>
+  <defs>
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0b0f17" />
+      <stop offset="55%" stop-color="#141b2d" />
+      <stop offset="100%" stop-color="#1a122b" />
+    </linearGradient>
+    <linearGradient id="ctaGrad" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#10b981" />
+      <stop offset="100%" stop-color="#06b6d4" />
+    </linearGradient>
+    <linearGradient id="shellGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#f7f4eb" />
+      <stop offset="100%" stop-color="#e3dccb" />
+    </linearGradient>
+  </defs>
+
+  <!-- Background -->
+  <rect width="1200" height="630" fill="url(#bgGrad)" />
+  <!-- Subtle grid accent -->
+  <circle cx="980" cy="120" r="240" fill="#10b981" opacity="0.08" />
+  <circle cx="240" cy="520" r="220" fill="#f59e0b" opacity="0.08" />
+
+  <!-- Retro Handheld Device -->
+  <rect x="64" y="54" width="420" height="522" rx="36" fill="url(#shellGrad)" stroke="#c7bfa8" stroke-width="5" />
+  <text x="274" y="88" text-anchor="middle" font-family="monospace" font-size="14" font-weight="bold" fill="#6b7280" letter-spacing="3">POIDH × CHATEVM</text>
+
+  <!-- LCD Bezel & Screen -->
+  <rect x="96" y="106" width="356" height="306" rx="18" fill="#1f242d" />
+  <rect x="116" y="126" width="316" height="226" rx="10" fill="#c7d3b4" />
+  <text x="130" y="148" font-family="monospace" font-size="13" font-weight="bold" fill="#2d3b22">STAGE 3 • L1 ACTIVE</text>
+  <text x="418" y="148" text-anchor="end" font-family="monospace" font-size="13" font-weight="bold" fill="#2d3b22">XP 84%</text>
+
+  <!-- Pac-Man Gotchi + Marching Claim Letters -->
+  <path d="M 205 235 L 250 205 A 54 54 0 1 0 250 265 Z" fill="#1e2a18" />
+  <circle cx="206" cy="204" r="7" fill="#c7d3b4" />
+  <!-- Marching Letters -->
+  <text x="268" y="212" font-family="monospace" font-size="24" font-weight="bold" fill="#1e2a18">P O I D H</text>
+  <text x="282" y="248" font-family="monospace" font-size="24" font-weight="bold" fill="#1e2a18">C L A I M</text>
+  <text x="268" y="284" font-family="monospace" font-size="24" font-weight="bold" fill="#1e2a18"># 1 6 0 1</text>
+
+  <!-- Speech Bubble -->
+  <rect x="130" y="302" width="288" height="36" rx="8" fill="#b4c29f" />
+  <text x="274" y="325" text-anchor="middle" font-family="monospace" font-size="16" font-weight="bold" fill="#1e2a18">“NOM! +4 XP ON ETH L1”</text>
+
+  <!-- Handheld Buttons -->
+  <rect x="128" y="446" width="136" height="44" rx="12" fill="#10b981" />
+  <text x="196" y="474" text-anchor="middle" font-family="sans-serif" font-size="16" font-weight="bold" fill="#06281e">FEED L1</text>
+  <rect x="284" y="446" width="136" height="44" rx="12" fill="#f59e0b" />
+  <text x="352" y="474" text-anchor="middle" font-family="sans-serif" font-size="16" font-weight="bold" fill="#2b1900">🏆 JUDGE</text>
+  <rect x="128" y="506" width="292" height="38" rx="10" fill="#23272e" />
+  <text x="274" y="530" text-anchor="middle" font-family="monospace" font-size="14" font-weight="bold" fill="#e5e7eb">MINT CRAVING (0.001 ETH)</text>
+
+  <!-- Right Side Hero Copy -->
+  <rect x="536" y="96" width="378" height="36" rx="18" fill="#f59e0b" opacity="0.18" stroke="#f59e0b" stroke-width="1.5" />
+  <text x="725" y="120" text-anchor="middle" font-family="monospace" font-size="16" font-weight="bold" fill="#fcd34d">BOUNTY #1601 • CHATEVM L1 × POIDH</text>
+
+  <text x="536" y="212" font-family="sans-serif" font-size="74" font-weight="bold" fill="#ffffff">POIDH-GOTCHI</text>
+  <text x="536" y="264" font-family="sans-serif" font-size="28" fill="#cbd5e1">Autonomous 8-Bit Pet Living on Ethereum L1</text>
+
+  <!-- Feature Pills -->
+  <rect x="536" y="308" width="596" height="48" rx="12" fill="#1e293b" stroke="#334155" stroke-width="1.5" />
+  <text x="560" y="339" font-family="monospace" font-size="20" fill="#6ee7b7">⚡ Brain: ChatEVM 200K-param AI (zero-gas eth_call)</text>
+
+  <rect x="536" y="370" width="596" height="48" rx="12" fill="#1e293b" stroke="#334155" stroke-width="1.5" />
+  <text x="560" y="401" font-family="monospace" font-size="20" fill="#6ee7b7">👾 Food: Eats Live poidh Claims (Pac-Man Mode)</text>
+
+  <rect x="536" y="432" width="596" height="48" rx="12" fill="#1e293b" stroke="#334155" stroke-width="1.5" />
+  <text x="560" y="463" font-family="monospace" font-size="20" fill="#6ee7b7">⚖️ Judge: SHA-256 Hash-Match 75/25 Onchain Scorer</text>
+
+  <!-- CTA Pill -->
+  <rect x="536" y="506" width="310" height="54" rx="27" fill="url(#ctaGrad)" />
+  <text x="691" y="540" text-anchor="middle" font-family="sans-serif" font-size="22" font-weight="bold" fill="#042f2e">TRY IT LIVE NOW →</text>
+  <text x="872" y="540" font-family="monospace" font-size="20" fill="#94a3b8">poidh-gotchi.vercel.app</text>
 </svg>
